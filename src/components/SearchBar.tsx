@@ -1,20 +1,16 @@
 import React, { useState } from 'react';
+import { Card, cardImage, toCard } from '../lib/card';
+import { canAdd, countOf, Deck } from '../lib/deck';
 
 const API_URL = 'https://digimoncard.io/api-public/search';
-const IMAGE_BASE = 'https://images.digimoncard.io/images/cards';
 const REQUEST_TIMEOUT = 10000;
 
-type Card = {
-    id: string;
-    name: string;
+type Props = {
+    deck: Deck;
+    onAdd: (card: Card) => void;
 };
 
-const toCard = (value: any): Card | null =>
-    value && typeof value.id === 'string'
-        ? { id: value.id, name: typeof value.name === 'string' ? value.name : value.id }
-        : null;
-
-export default function SearchBar() {
+export default function SearchBar({ deck, onAdd }: Props) {
 
     const [searchInput, setSearchInput] = useState<string>('');
     const [results, setResults] = useState<Card[]>([]);
@@ -113,14 +109,27 @@ export default function SearchBar() {
 
             <div className="mt-10 flex flex-wrap items-start justify-center gap-2">
                 {results.map((card) => (
-                    <img
-                        key={card.id}
-                        alt={card.name}
-                        src={`${IMAGE_BASE}/${card.id}.jpg`}
-                        loading="lazy"
-                        className="w-40 rounded-lg shadow-sm transition-transform hover:scale-105"
-                        onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                    />
+                    <div key={card.id} className="w-40">
+                        <img
+                            alt={card.name}
+                            src={cardImage(card)}
+                            loading="lazy"
+                            className="w-full rounded-lg shadow-sm transition-transform hover:scale-105"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                        <p className="mt-1.5 truncate text-sm text-slate-900" title={card.name}>{card.name}</p>
+                        <p className="text-xs text-slate-600">{card.id}</p>
+                        <button
+                            type="button"
+                            aria-label={`Add ${card.name} ${card.id} to deck, ${countOf(deck, card.id)} in deck`}
+                            disabled={!canAdd(deck, card)}
+                            onClick={() => onAdd(card)}
+                            className="mt-1.5 w-full rounded-md border border-slate-300 bg-white py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:text-slate-500 disabled:hover:bg-white"
+                        >
+                            {canAdd(deck, card) ? 'Add' : 'Max'}
+                            {countOf(deck, card.id) > 0 && ` (${countOf(deck, card.id)})`}
+                        </button>
+                    </div>
                 ))}
             </div>
         </div>

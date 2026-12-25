@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import SearchBar from './SearchBar';
@@ -13,7 +13,7 @@ const respond = (body: unknown, ok = true, status = 200) =>
 
 const search = async (term = 'agumon') => {
     const user = userEvent.setup();
-    render(<SearchBar />);
+    render(<SearchBar deck={[]} onAdd={() => {}} />);
     await user.type(screen.getByLabelText(/card name/i), term);
     await user.click(screen.getByRole('button', { name: /search/i }));
 };
@@ -31,6 +31,17 @@ describe('SearchBar', () => {
                 'https://images.digimoncard.io/images/cards/BT3-007.jpg'
             );
         });
+    });
+
+    it('still identifies a card whose image fails to load', async () => {
+        respond([{ id: 'BT3-007', name: 'Agumon' }]);
+        await search();
+
+        const image = await screen.findByAltText('Agumon');
+        fireEvent.error(image);
+        expect(image).not.toBeVisible();
+        expect(screen.getByText('Agumon')).toBeVisible();
+        expect(screen.getByText('BT3-007')).toBeVisible();
     });
 
     it('reports an empty result set', async () => {
